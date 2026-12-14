@@ -23233,10 +23233,13 @@ mount()
         _template: "table"
       });
     }
+    var ctrl = ("AbortController" in window) ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 20000) : null;
     fetch("https://formsubmit.co/ajax/" + ENDPOINT, {
       method: "POST",
       headers: headers,
-      body: payload
+      body: payload,
+      signal: ctrl ? ctrl.signal : undefined
     }).then(function(r){
       if(!r.ok) throw new Error("bad status " + r.status);
       return r.json();
@@ -23247,10 +23250,13 @@ mount()
       document.getElementById("fbk-contact").value = "";
       document.getElementById("fbk-files").value = "";
     }).catch(function(){
-      status.className = "fbk-err";status.textContent="未提交成功，请保留反馈内容后重试。";
+      status.className = "fbk-err";
+      var mail = ["2948","7406","43"].join("") + "@" + "qq.com";
+      status.innerHTML = "提交超时或失败（反馈服务不稳定）。请点此 <a href=\"mailto:" + mail + "?subject=" + encodeURIComponent("【电气试验三维仿真】" + type) + "&body=" + encodeURIComponent(msg + "\n联系方式：" + (contact || "（未留）")) + "\">用邮箱发送反馈</a>，图片/视频可在邮件里添加附件。";
 
 
     }).finally(function(){
+      if(timer) clearTimeout(timer);
       sendBtn.disabled = false; sendBtn.textContent = "提交反馈";
     });
   });
