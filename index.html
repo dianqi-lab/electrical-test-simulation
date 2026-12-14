@@ -23151,7 +23151,7 @@ mount()
 <div id="fbk-mask" role="dialog" aria-modal="true" aria-labelledby="fbk-title">
   <div id="fbk-box">
     <h3 id="fbk-title">问题反馈</h3>
-    <p class="fbk-tip">仅在你点击提交后，通过 FormSubmit 将所填内容发送给站长。请勿填写站名、设备编号或敏感信息。</p>
+    <p class="fbk-tip">仅在你点击提交后，通过 Web3Forms 将所填内容发送给站长。请勿填写站名、设备编号或敏感信息。</p>
     <form id="fbk-form">
       <label for="fbk-type">反馈类型</label>
       <select id="fbk-type" name="type">
@@ -23177,7 +23177,7 @@ mount()
 </div>
 <script>
 (function(){
-  var ENDPOINT = "54964df5180113fba4573fb1ee2bd01d";
+  var ACCESS_KEY = "b8350294-6a9e-46c3-8f7e-8ff36fb40fcb";
 
   var mask = document.getElementById("fbk-mask");
   var status = document.getElementById("fbk-status");
@@ -23221,28 +23221,27 @@ mount()
       payload.append("反馈类型", type);
       payload.append("反馈内容", msg);
       payload.append("联系方式", contact || "（未留）");
-      payload.append("_template", "table");
-      for(var j=0;j<files.length;j++) payload.append("attachment", files[j]);
+            for(var j=0;j<files.length;j++) payload.append("attachment", files[j]);
     } else {
       headers["Content-Type"] = "application/json";
       payload = JSON.stringify({
-        _subject: "【电气试验三维仿真】" + type,
+        access_key: ACCESS_KEY,
+        subject: "【电气试验三维仿真】" + type,
+        from_name: "电气试验三维仿真反馈",
         "反馈类型": type,
         "反馈内容": msg,
-        "联系方式": contact || "（未留）",
-        _template: "table"
+        "联系方式": contact || "（未留）"
       });
     }
     var ctrl = ("AbortController" in window) ? new AbortController() : null;
     var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 20000) : null;
-    fetch("https://formsubmit.co/ajax/" + ENDPOINT, {
+    fetch(files.length ? "https://formsubmit.co/ajax/54964df5180113fba4573fb1ee2bd01d" : "https://api.web3forms.com/submit", {
       method: "POST",
       headers: headers,
       body: payload,
       signal: ctrl ? ctrl.signal : undefined
     }).then(function(r){
-      if(!r.ok) throw new Error("bad status " + r.status);
-      return r.json();
+      return r.json().then(function(j){ if(!r.ok || j.success === false) throw new Error(j.message || ("bad status " + r.status)); return j; });
     }).then(function(){
       status.className = "fbk-ok";
       status.textContent = "提交成功，感谢你的反馈！";
