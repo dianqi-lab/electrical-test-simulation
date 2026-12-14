@@ -23164,6 +23164,9 @@ mount()
       <textarea id="fbk-msg" name="message" required placeholder="请描述你遇到的问题或建议，越具体越好（在哪个试验、哪一步）"></textarea>
       <label for="fbk-contact">你的联系方式（选填，方便回复你）</label>
       <input id="fbk-contact" name="contact" type="text" placeholder="邮箱 / QQ / 微信">
+      <label for="fbk-files">附件（选填，可加图片/视频截图说明问题）</label>
+      <input id="fbk-files" name="attachment" type="file" accept="image/*,video/*" multiple>
+      <p class="fbk-tip" id="fbk-files-tip">最多 5 个文件，合计不超过 10 MB；视频建议截取短片段。</p>
       <div id="fbk-actions">
         <button id="fbk-send" type="submit">提交反馈</button>
         <button id="fbk-cancel" type="button">取消</button>
@@ -23205,18 +23208,35 @@ mount()
       a.href=URL.createObjectURL(new Blob([type+'\n'+msg+'\n'+contact],{type:'text/plain;charset=utf-8'}));a.download='电气试验反馈.txt';a.click();
       setTimeout(()=>URL.revokeObjectURL(a.href),2000);status.textContent='已在本机导出反馈，未发送。';status.style.display='block';return;
     }
-    sendBtn.disabled = true; sendBtn.textContent = "提交中…";
+    var files = document.getElementById("fbk-files").files;
+    if(files.length > 5){ status.className = "fbk-err"; status.textContent = "附件最多 5 个，请删减后再提交。"; return; }
+    var total = 0; for(var i=0;i<files.length;i++) total += files[i].size;
+    if(total > 10*1024*1024){ status.className = "fbk-err"; status.textContent = "附件合计超过 10 MB，请压缩或截取短片段后再提交。"; return; }
+    sendBtn.disabled = true; sendBtn.textContent = files.length ? "上传附件并提交中…" : "提交中…";
     status.className = ""; status.style.display = "none";
-    fetch("https://formsubmit.co/ajax/" + ENDPOINT, {
-      method: "POST",
-      headers: {"Content-Type": "application/json", "Accept": "application/json"},
-      body: JSON.stringify({
+    var payload, headers = {"Accept": "application/json"};
+    if(files.length){
+      payload = new FormData();
+      payload.append("_subject", "【电气试验三维仿真】" + type);
+      payload.append("反馈类型", type);
+      payload.append("反馈内容", msg);
+      payload.append("联系方式", contact || "（未留）");
+      payload.append("_template", "table");
+      for(var j=0;j<files.length;j++) payload.append("attachment", files[j]);
+    } else {
+      headers["Content-Type"] = "application/json";
+      payload = JSON.stringify({
         _subject: "【电气试验三维仿真】" + type,
         "反馈类型": type,
         "反馈内容": msg,
         "联系方式": contact || "（未留）",
         _template: "table"
-      })
+      });
+    }
+    fetch("https://formsubmit.co/ajax/" + ENDPOINT, {
+      method: "POST",
+      headers: headers,
+      body: payload
     }).then(function(r){
       if(!r.ok) throw new Error("bad status " + r.status);
       return r.json();
@@ -23225,6 +23245,7 @@ mount()
       status.textContent = "提交成功，感谢你的反馈！";
       document.getElementById("fbk-msg").value = "";
       document.getElementById("fbk-contact").value = "";
+      document.getElementById("fbk-files").value = "";
     }).catch(function(){
       status.className = "fbk-err";status.textContent="未提交成功，请保留反馈内容后重试。";
 
