@@ -23234,22 +23234,22 @@ mount()
       });
     }
     var ctrl = ("AbortController" in window) ? new AbortController() : null;
-    var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 20000) : null;
+    var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, files.length ? 15000 : 20000) : null;
     fetch(files.length ? "https://formsubmit.co/ajax/54964df5180113fba4573fb1ee2bd01d" : "https://api.web3forms.com/submit", {
       method: "POST",
       headers: headers,
       body: payload,
       signal: ctrl ? ctrl.signal : undefined
     }).then(function(r){
-      return r.json().then(function(j){ if(!r.ok || j.success === false) throw new Error(j.message || ("bad status " + r.status)); return j; });
+      return r.json().then(function(j){ if(!r.ok || j.success === false || j.success === "false") throw new Error(j.message || ("bad status " + r.status)); return j; });
     }).then(function(){
-      status.className = "fbk-ok";
+      status.className = "fbk-ok"; status.style.display = "block";
       status.textContent = "提交成功，感谢你的反馈！";
       document.getElementById("fbk-msg").value = "";
       document.getElementById("fbk-contact").value = "";
       document.getElementById("fbk-files").value = "";
     }).catch(function(){
-      status.className = "fbk-err";
+      status.className = "fbk-err"; status.style.display = "block";
       var mail = ["2948","7406","43"].join("") + "@" + "qq.com";
       status.innerHTML = "提交超时或失败（反馈服务不稳定）。请点此 <a href=\"mailto:" + mail + "?subject=" + encodeURIComponent("【电气试验三维仿真】" + type) + "&body=" + encodeURIComponent(msg + "\n联系方式：" + (contact || "（未留）")) + "\">用邮箱发送反馈</a>，图片/视频可在邮件里添加附件。";
 
